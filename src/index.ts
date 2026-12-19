@@ -6,6 +6,7 @@
  * ServiceRegistry. The user picks "gitleaks" as their default provider
  * for the `pull_request.fast` stage and the meta plugin dispatches.
  */
+import { readFileSync } from "node:fs";
 import { ProviderRegistry, TelemetryEmitter, createLifecycleHooks } from "@vibecontrols/plugin-sdk";
 import type {
   HostServices,
@@ -17,7 +18,22 @@ import type {
 import { GitleaksProvider } from "./provider.js";
 
 const PLUGIN_NAME = "security-secrets-pr";
-const PLUGIN_VERSION = "2026.527.1";
+function readPackageVersion(): string {
+  try {
+    const pkgPath = new URL("../package.json", import.meta.url);
+    const parsed = JSON.parse(readFileSync(pkgPath, "utf-8")) as {
+      version?: unknown;
+    };
+    if (typeof parsed.version === "string" && parsed.version.trim()) {
+      return parsed.version.trim();
+    }
+  } catch {
+    /* fallback below if package.json is unavailable */
+  }
+  return "0.0.0";
+}
+
+const PLUGIN_VERSION = readPackageVersion();
 
 export const createPlugin: VibePluginFactory = (_ctx: ProfileContext): VibePlugin => {
   const provider = new GitleaksProvider();
